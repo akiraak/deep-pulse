@@ -15,7 +15,7 @@ import {
 import { TTS_CHARACTERS } from "./tts_characters.js";
 
 const OUTPUT_DIR = path.resolve("output");
-const PLANS_DIR = path.resolve("plans");
+const PLANS_DIR = path.resolve("docs/plans");
 
 // --- CSS ---
 
