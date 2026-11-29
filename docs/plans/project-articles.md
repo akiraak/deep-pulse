@@ -119,7 +119,7 @@
 
 ### Step 2: 最初の記事を書く
 
-題と章立ては**後で決める**（利用者）。叩き台:
+題と章立ては**後で決める**（利用者）。違う視点の 5 案 → [project-articles-outlines.md](project-articles-outlines.md)。第 2 弾（D を主題・A の時系列で語る・奇抜な案あり）→ [project-articles-outlines-v2.md](project-articles-outlines-v2.md)（利用者が見て選ぶ）。最初の叩き台:
 
 | 章 | 内容 |
 |---|---|
