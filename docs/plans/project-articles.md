@@ -119,7 +119,7 @@
 
 ### Step 2: 最初の記事を書く
 
-題と章立ては**後で決める**（利用者）。違う視点の 5 案 → [project-articles-outlines.md](project-articles-outlines.md)。第 2 弾（D を主題・A の時系列で語る・奇抜な案あり）→ [project-articles-outlines-v2.md](project-articles-outlines-v2.md)（利用者が見て選ぶ）。最初の叩き台:
+題と章立ては**後で決める**（利用者）。違う視点の 5 案 → [project-articles-outlines.md](project-articles-outlines.md)。第 2 弾（D を主題・A の時系列で語る・奇抜な案あり）→ [project-articles-outlines-v2.md](project-articles-outlines-v2.md)。**2026-11-29 利用者: 第 2 弾の案 1「自動運転レベル」を採用**。第 3 弾（自動運転 ＋ 増え続ける機械で「複雑すぎる」）→ [project-articles-outlines-v3.md](project-articles-outlines-v3.md)（利用者が見て選ぶ）。最初の叩き台:
 
 | 章 | 内容 |
 |---|---|
