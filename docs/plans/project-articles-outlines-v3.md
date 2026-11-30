@@ -19,7 +19,7 @@
 |---|---|---|---|
 | 2026-02〜 | Sx360 | メインのノート PC（HP Spectre x360 14・Windows 11 + WSL2）。ここで Claude Code を動かす | pc-manager の `CLAUDE.md`（`hosts/sx360` は 2026-10-01） |
 | 2026-02〜 | g3plus | 自宅サーバ 1 台目。Docker で本番のサービスを動かし、Sx360 から ssh 越しに Claude Code で保守する | g3plus-ops（2026-02-12〜） |
-| 2026-09〜 | 13500t | 自宅サーバ 2 台目。ai-income-lab（公開）の毎日の予測と売買・管理画面を動かす。g3plus と同じく g3plus-ops で保守し、操作は Sx360 の Claude Code から（titan からは届かない） | g3plus-ops の `CLAUDE.md`（2026-09-22 に立ち上げ）・ai-income-lab の 3 台の役割分け（2026-09-22） |
+| 2026-09〜 | 13500t | 自宅サーバ 2 台目（GPU つき）。ai-income-lab（公開）の毎日の予測と、ふだんの株の売買・管理画面を動かす。g3plus と同じく g3plus-ops で保守し、操作は Sx360 の Claude Code から（titan からは届かない） | g3plus-ops の `CLAUDE.md`（2026-09-22 に立ち上げ）・ai-income-lab の 3 台の役割分け（2026-09-22） |
 | 2026-10〜 | titan | 自作デスクトップ（Ryzen 9 7950X / RTX 3090 Ti）。GPU の重い処理と、毎晩の開発ループを回す | pc-manager `hosts/titan`（2026-10-01）・project-manager の機械の切り替え（2026-10-14） |
 | 2026-11〜 | m1 | MacBook Pro 13 インチ（M1, 2020）。macOS の上で直接 Claude Code | pc-manager `hosts/m1`（2026-11-07）・project-manager に追加（2026-11-26） |
 | これから | spark | RTX Spark のノート PC（メモリ 128GB）。届いたらメイン PC を Sx360 から移す予定 | project-manager `docs/plans/add-spark-machine.md`（2026-11-21） |
