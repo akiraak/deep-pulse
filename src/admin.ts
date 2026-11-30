@@ -81,6 +81,7 @@ const ADMIN_CSS = `
   .badge-blue { background: #dbeafe; color: #1e40af; }
   .badge-green { background: #dcfce7; color: #166534; }
   .badge-yellow { background: #fef3c7; color: #92400e; }
+  .badge-red { background: #fee2e2; color: #991b1b; }
   .breadcrumb {
     font-size: 0.85rem; color: #64748b; margin-bottom: 1rem;
   }
@@ -283,7 +284,7 @@ function readBody(req: http.IncomingMessage): Promise<string> {
 
 /** ダッシュボード */
 async function handleDashboard(res: http.ServerResponse): Promise<void> {
-  const articles = await listArticles(true);
+  const articles = await listArticles(true, "include");
   const latestDate = articles.length > 0 ? articles[0].date : "—";
 
   const body = `
@@ -324,7 +325,9 @@ async function handleDashboard(res: http.ServerResponse): Promise<void> {
                 : `/articles/${encodeURIComponent(a.filename)}`;
               const draftBadge = a.draft
                 ? ' <span class="badge badge-yellow">下書き</span>'
-                : "";
+                : a.draftMarked
+                  ? ' <span class="badge badge-red">ドラフト</span>'
+                  : "";
               return `<tr>
           <td>${escHtml(a.date)}</td>
           <td><a href="${href}">${escHtml(a.title)}</a>${draftBadge}</td>
@@ -368,7 +371,7 @@ function escapeHtml(s) {
 
 /** 記事一覧 */
 async function handleArticleList(res: http.ServerResponse): Promise<void> {
-  const articles = await listArticles(true);
+  const articles = await listArticles(true, "include");
 
   // 各記事のファイルサイズを取得
   const rows: string[] = [];
@@ -401,7 +404,9 @@ async function handleArticleList(res: http.ServerResponse): Promise<void> {
       : `/articles/${encodeURIComponent(a.filename)}`;
     const draftBadge = a.draft
       ? ' <span class="badge badge-yellow">下書き</span>'
-      : "";
+      : a.draftMarked
+        ? ' <span class="badge badge-red">ドラフト</span>'
+        : "";
     rows.push(`<tr>
       <td>${escHtml(a.date)}</td>
       <td><a href="${href}">${escHtml(a.title)}</a>${draftBadge}</td>

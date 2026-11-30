@@ -5,6 +5,7 @@ import { mkdir, writeFile, copyFile, access } from "fs/promises";
 import path from "path";
 import {
   renderIndex,
+  renderDraftIndex,
   renderArticle,
   renderChapter,
   listArticles,
@@ -22,8 +23,15 @@ async function build() {
   await writeFile(path.join(DIST, "index.html"), indexHtml, "utf-8");
   console.log("生成: index.html");
 
-  // 個別記事ページ
-  const articles = await listArticles();
+  // ドラフト一覧ページ（index.html からはリンクしない）
+  const draftsHtml = await renderDraftIndex("./articles");
+  await writeFile(path.join(DIST, "drafts.html"), draftsHtml, "utf-8");
+  console.log("生成: drafts.html");
+
+  // 個別記事ページ（本番の記事 ＋ ドラフト。ドラフトのページは drafts.html からだけ辿れる）
+  const published = await listArticles();
+  const drafts = await listArticles(false, "only");
+  const articles = [...published, ...drafts];
   const OUTPUT_DIR = path.resolve("output");
   for (const article of articles) {
     // MP3 音声ファイルの存在チェック・コピー
@@ -75,7 +83,7 @@ async function build() {
     console.warn("警告: ogp.jpg が見つかりません。スキップします。");
   }
 
-  console.log(`\n完了: ${articles.length} 件の記事を dist_site/ に出力しました`);
+  console.log(`\n完了: ${published.length} 件の記事（ほかにドラフト ${drafts.length} 件）を dist_site/ に出力しました`);
 }
 
 build().catch((err) => {

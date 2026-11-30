@@ -46,7 +46,9 @@ npm run format       # Prettier
 - `src/server.ts` — HTTP サーバー。記事一覧・個別記事を HTML で配信
 - `src/admin_index.ts` / `src/admin_server.ts` / `src/admin.ts` — 管理画面（3001）
 - `src/files_index.ts` / `src/files_server.ts` / `src/files.ts` — ファイルビューア（3002）
-- `scripts/build_static.ts` — 静的サイトビルド。GitHub Pages 用。`ogp.png` も `dist_site/` にコピーする
+- `scripts/build_static.ts` — 静的サイトビルド。GitHub Pages 用。`ogp.png` も `dist_site/` にコピーする。ドラフト一覧 `drafts.html` も出す
+- `scripts/repo_timeline.sh` — プロジェクト記事の資料用に、リポジトリの年表を Markdown の表で出す
+- `scripts/save_repo_source.sh` — 公開リポジトリのファイルをコミット固定で `sources/` に保存する（private は拒む）
 - `.github/workflows/pages.yml` — push 時に GitHub Pages へ自動デプロイ
 
 ## Article Generation Rules
@@ -133,6 +135,41 @@ output/YYYY-MM-DD_タイトル/
 - **ナビゲーション**（自動生成）: 扉ページに章目次、章ページにサイドバーの章ナビ（現在章ハイライト＋節/項展開）・パンくず・前後リンクが付く。
 - **ファクトチェック・参考ソース**: 各章ファイル単位で、参照した `sources/` と突き合わせて検証する。参考ソースは各章のセクション末尾に分散配置する。
 - **note 用紹介記事・ビルド**: 扉ページ（`<dir>.md`）を元に従来どおり生成・ビルドする。`npm run build:site` で扉ページと全章 HTML が `dist_site/articles/<base>/` 以下に出力される。
+
+### ドラフト記事（本番の記事一覧に載せない）
+
+書きかけ・読み比べ用の記事は**ドラフト**にする。
+
+- **作り方**: 記事のディレクトリに空のファイル `DRAFT` を置く（`output/<dir>/DRAFT`）。記事本体の書き方・置き場所は普通の記事と同じ
+- **本番に出し方**: `DRAFT` を消す。URL（`/articles/<base>.html`）はドラフトの間と同じなので、リンクは切れない
+- **どこに出るか**:
+  - 本番の記事一覧（`/`・`dist_site/index.html`）には出ない
+  - ドラフト一覧に出る: サーバ（3000）は `/drafts`、静的サイトは `dist_site/drafts.html`。本番の記事一覧からはリンクしない
+  - 記事ページの頭に「ドラフト」の帯が付き、パンくずの戻り先がドラフト一覧になる。`noindex` で検索エンジンに載せない
+  - 管理画面（3001）の記事一覧には「ドラフト」のバッジ付きで出る（「下書き」バッジ ＝ プランだけで本体の無い記事、とは別）
+- ⚠ **隠す仕組みではない**。Markdown は公開リポジトリにコミットされ、`drafts.html` の URL を知っていれば誰でも読める
+- ドラフトの間は note 用の紹介記事（`_note.md`）を作らない（本番に出すときに作る）
+
+### プロジェクト記事（資料が自分のリポジトリ）
+
+自分のプロジェクト（`~/` 直下のリポジトリ）を題材にする記事。手順の大枠（プラン → 執筆 → ファクトチェック → ビルド → コミット）はニュース記事と同じで、資料の扱いが違う。
+
+- **公開/非公開を最初に確かめる**: `gh repo view <owner>/<repo> --json visibility`。思い込みで決めない（ai-income-lab を private と思い込んでいたが公開だった、という誤りがあった）
+- **年表のデータ**: `scripts/repo_timeline.sh > output/<dir>/sources/001_repo_timeline.md`。名前・最初と最後のコミット日・コミット数・`CLAUDE.md` の有無・公開/非公開だけを出す（中身・コミットメッセージは出さない）
+- **公開リポジトリの資料**: `scripts/save_repo_source.sh <リポジトリ> <コミット> <パス> <保存先>` で、コミットを固定して原文のまま `sources/` に保存する（フロントマターの `url` は GitHub のコミット固定の URL）。スクリプトは GitHub で公開と確かめられないリポジトリを保存せずに止まる。参考ソースは GitHub のリンク
+  - 公開リポジトリでも、「出さないもの」（ドメイン名など）を含むファイルは `sources/` に保存せず、記事からはリンクだけにする（読むときは `git show`）
+- **private のリポジトリの資料**: **中のファイルは絶対に deep-pulse に入れない**（`sources/` にも写さない）
+  - プランの資料一覧に「リポジトリ名（private）・パス・コミット」だけを書く
+  - 執筆とファクトチェックでは `git -C ~/<repo> show <commit>:<path>` で元のリポジトリから直接読む（コミットを固定するので、後で中身が変わっても同じものを確かめられる）
+  - 参考ソースはリンクなしで「project-manager の `CLAUDE.md`（private）」のように書く
+- **本文の書き方**:
+  - プロジェクトの名前・機械の名前は出してよい。private のリポジトリは初出に「（private）」を添える
+  - private のリポジトリの中身は自分の言葉で説明する。ファイルの丸ごと・長い抜き出し（設定ファイル・コード・`CLAUDE.md` の段落）は載せない
+  - **出さないもの**: ホスト名の解決先（`*.lan` など）・IP・ドメイン・家のネットワークの構成・認証情報・ポートや URL の細部、daily-note の中身（機密）、実売買の口座の数字・本番の設定、個人の情報（auto-phone・academic-pathways など）
+- **コミット前の確かめ**:
+  - `git diff --cached --name-only` で、入るファイルが記事の Markdown と公開してよい資料だけであること
+  - `sources/` に private のリポジトリから写したファイルが無いこと
+  - 記事・プラン・`sources/` を「出さないもの」で `grep` して 0 件であること（例: `\.lan\b`・`10\.0\.`・`192\.168\.`・ドメイン名）
 
 ### 手順
 

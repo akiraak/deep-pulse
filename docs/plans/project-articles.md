@@ -39,7 +39,7 @@
 | 2026-04〜06 | 「複数の Claude Code を把握する」道具が出てくる: vibeboard（04-28、タスク・プランの管理画面）→ claude-code-manager（05-12、セッションの監視） | |
 | 2026-07〜09 | 学習（ESL 系 4 つ）・秘書・実売買（ai-income-lab 428）など用途が広がる。プロジェクトが 40 を超える | |
 | **2026-10** | **pc-manager（10-01、機械そのものを Claude Code で管理）と project-manager（10-04、全プロジェクトを一か所で把握）**。vibeboard・claude-code-manager の役目を project-manager が取り込む | project-manager の `CLAUDE.md` |
-| 2026-10〜11 | ai-income-lab（private）の**開発ループ**: 10-25 に手で 1 周目 → 11-04 から毎晩 timer で自動 → 11-14 からサンドボックス | ai-income-lab の `docs/plans/daily-dev-loop.md`・`docs/specs/experiments/dev-loop.md` |
+| 2026-10〜11 | ai-income-lab（公開）の**開発ループ**: 10-25 に手で 1 周目 → 11-04 から毎晩 timer で自動 → 11-14 からサンドボックス | ai-income-lab の `docs/plans/daily-dev-loop.md`・`docs/specs/experiments/dev-loop.md` |
 | 2026-11 | 機械が 3 台に（Sx360・titan・m1）。機械の切り替えと同期。「作業の依頼」の機能を作ったが使わないので削った（11-15） | project-manager の `docs/plans/archive/remove-jobs.md` |
 
 ### 今の仕組みの部品（記事で紹介する候補）
@@ -47,7 +47,7 @@
 - **各プロジェクトの決まりごと**: `CLAUDE.md`（Claude への指示）・`TODO.md` / `DONE.md`・`docs/plans`（プランを書いて承認してから実装）・`docs/specs`
 - **project-manager**: ダッシュボード（入力待ちのセッション・要対応・期日）・全プロジェクトの一覧・横断のタスク・Terminal のタブ（tmux + xterm.js）・機械の切り替えと同期・開いているセッションへのタスク送信・`projects.yaml`（active / dev / archive）
 - **pc-manager**: PC 本体（Windows・WSL2・macOS）を Claude Code で管理
-- **ai-income-lab（private）の開発ループ（自己改善の仕組み）**: 下の「調査: 開発ループ」
+- **ai-income-lab（公開）の開発ループ（自己改善の仕組み）**: 下の「調査: 開発ループ」
 - **やめたもの・削ったもの**: vibeboard の撤去、作業の依頼（`claude -p`）の機能、note の自動投稿（reCAPTCHA で撤退）
 
 ### 調査: ai-income-lab の開発ループ（2026-11-29 に調べた）
@@ -85,15 +85,15 @@
 
 **記事での扱い**
 - 「AI が毎晩自分でアイデアを出して試す仕組み」として、今の仕組みの章（叩き台の 03〜05 のどれか、または独立した章）の題材にする
-- private・実売買のプロジェクトなので、**仕組みと「採る 0 件」までを書く**。口座の数字・本番の設定・トレーダーの中身には触れない
+- 実売買のプロジェクトなので、**仕組みと「採る 0 件」までを書く**（⚠ 2026-11-29 に `gh repo view` で確かめたところ、ai-income-lab は **公開リポジトリ**だった。最初の調査で private と書いたのは誤り）。口座の数字・本番の設定・トレーダーの中身には触れない
 
-**資料（private ＝ deep-pulse に写さない。`git -C ~/ai-income-lab show 792615b:<path>` で読む）**
-- ai-income-lab（private） `docs/plans/daily-dev-loop.md`（設計・統合の相手）
-- ai-income-lab（private） `docs/specs/experiments/dev-loop.md`（§0〜§15 の記録）
-- ai-income-lab（private） `docs/specs/experiments/dev-loop/log/2026-11-29.md`（直近の晩の日誌）
-- ai-income-lab（private） `experiments/feature-discovery/config/devloop.toml`（設定・費用の上限）
-- ai-income-lab（private） `CLAUDE.md`（開発ループの節・用語の指示）
-- ai-income-lab（private） `run-devloop.sh`
+**資料（公開リポジトリなので、GitHub のコミット固定の URL を `fetch_source.py` で `sources/` に保存してよい。版は `792615b`）**
+- ai-income-lab（公開） `docs/plans/daily-dev-loop.md`（設計・統合の相手）
+- ai-income-lab（公開） `docs/specs/experiments/dev-loop.md`（§0〜§15 の記録）
+- ai-income-lab（公開） `docs/specs/experiments/dev-loop/log/2026-11-29.md`（直近の晩の日誌）
+- ai-income-lab（公開） `experiments/feature-discovery/config/devloop.toml`（設定・費用の上限）
+- ai-income-lab（公開） `CLAUDE.md`（開発ループの節・用語の指示）
+- ai-income-lab（公開） `run-devloop.sh`
 
 ## 対応方針
 

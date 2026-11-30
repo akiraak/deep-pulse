@@ -26,3 +26,4 @@
 - [x] note 投稿用の md ファイル生成機能を作る（mermaid/chart/4列以上のテーブルを Playwright で PNG 化、3列以下のテーブルは箇条書きに変換） [プラン](docs/plans/note-export.md)
 - [x] SpaceX の Form S-1 を読み解く [プラン](output/2026-05-23_SpaceX_S-1を読み解く/2026-05-23_SpaceX_S-1を読み解く_plan.md)
 - [x] 記事内の図（Mermaid）をクリックで拡大表示（ライトボックス）。横長レイアウトで図が縮小され文字が潰れる問題の再発防止を CLAUDE.md に明記 [プラン](docs/plans/mermaid-click-zoom.md)
+- [x] ドラフトのページ（`DRAFT` の目印・`drafts.html`・`/drafts`）を作り、自動運転レベルの記事 3 本（車隊と管制塔・渋滞の10か月・ヒヤリハット報告書）をドラフトとして書く。プロジェクト記事の手順（`repo_timeline.sh`・`save_repo_source.sh`・CLAUDE.md）も足した [プラン](docs/plans/draft-articles.md)

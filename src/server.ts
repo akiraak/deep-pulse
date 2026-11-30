@@ -5,7 +5,7 @@ import http from "http";
 import { readFile } from "fs/promises";
 import { access } from "fs/promises";
 import path from "path";
-import { renderIndex, renderArticle, renderChapter } from "./render.js";
+import { renderIndex, renderDraftIndex, renderArticle, renderChapter } from "./render.js";
 
 const PORT = parseInt(process.env["PORT"] ?? "3000", 10);
 
@@ -27,6 +27,13 @@ const server = http.createServer(async (req, res) => {
     // 記事一覧
     if (pathname === "/") {
       const html = await renderIndex();
+      send(res, 200, html);
+      return;
+    }
+
+    // ドラフト一覧（本番の記事一覧からはリンクしない）
+    if (pathname === "/drafts" || pathname === "/drafts.html") {
+      const html = await renderDraftIndex();
       send(res, 200, html);
       return;
     }

@@ -1,7 +1,7 @@
 // Markdown → HTML 変換モジュール
 // 記事ファイルを読み込み、スタイル付き HTML を返す
 
-import { readFile, readdir } from "fs/promises";
+import { readFile, readdir, access } from "fs/promises";
 import path from "path";
 import { marked, type Tokens } from "marked";
 
@@ -327,6 +327,13 @@ const CSS = `
     display: block; font-size: 0.72rem; color: #777; font-weight: 400; font-style: italic;
   }
   .chapter-nav .nav-spacer { flex: 1; }
+  .draft-banner {
+    border: 2px dashed #8b0000; background: #fff4e5; color: #8b0000;
+    padding: 0.6rem 1rem; margin: 0 0 1.5rem; text-align: center;
+    font-size: 0.9rem; line-height: 1.6; text-indent: 0;
+  }
+  .draft-banner a { color: #8b0000; }
+  .draft-intro { margin-bottom: 1.5rem; font-size: 0.95rem; text-indent: 0; }
   .chapter-kicker {
     text-align: center; font-size: 0.8rem; letter-spacing: 0.08em;
     color: #8b0000; text-transform: uppercase; margin-bottom: 0.3rem;
@@ -344,12 +351,19 @@ interface WrapOptions {
   tocHtml?: string;
   /** 本文末尾に挿入するフッター（章ページの前後リンクなど） */
   footerHtml?: string;
+  /** パンくずの先頭の戻り先（既定は indexHref ＝ 記事一覧。ドラフトはドラフト一覧） */
+  listHref?: string;
+  /** パンくずの先頭の文言（既定「記事一覧」） */
+  listLabel?: string;
+  /** 検索エンジンに載せない（ドラフト） */
+  noindex?: boolean;
 }
 
-function wrapHtml({ title, body, indexHref = "/", breadcrumb, description, ogUrl, tocHtml, footerHtml }: WrapOptions): string {
+function wrapHtml({ title, body, indexHref = "/", breadcrumb, description, ogUrl, tocHtml, footerHtml, listHref, listLabel = "記事一覧", noindex = false }: WrapOptions): string {
   const breadcrumbHtml = breadcrumb
-    ? `<div class="breadcrumb"><a href="${indexHref}">記事一覧</a><span class="sep">/</span>${breadcrumb}</div>`
+    ? `<div class="breadcrumb"><a href="${listHref ?? indexHref}">${listLabel}</a><span class="sep">/</span>${breadcrumb}</div>`
     : "";
+  const robotsMeta = noindex ? `\n  <meta name="robots" content="noindex, nofollow">` : "";
 
   const desc = description ?? SITE_DESCRIPTION;
   const url = ogUrl ?? SITE_URL;
@@ -373,7 +387,7 @@ ${footer}
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">${robotsMeta}
   <title>${title}</title>
   <meta name="description" content="${desc}">
   <meta property="og:title" content="${title}">
@@ -444,7 +458,26 @@ export interface ArticleEntry {
   title: string;
   /** 本体未生成（plan のみ存在）の下書き */
   draft?: boolean;
+  /** DRAFT の目印がある記事（本体はあるが、本番の記事一覧に載せない） */
+  draftMarked?: boolean;
 }
+
+/** ドラフトの目印のファイル名。記事のディレクトリ（output/<base>/）に置く。消せば本番の記事になる */
+export const DRAFT_MARKER = "DRAFT";
+
+/** 記事のディレクトリに DRAFT の目印があるか */
+export async function isDraftArticle(base: string): Promise<boolean> {
+  if (!base || base.includes("..") || base.includes("/")) return false;
+  try {
+    await access(path.join(OUTPUT_DIR, base, DRAFT_MARKER));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** ドラフトの扱い: exclude ＝ 外す（本番の記事一覧）／ only ＝ ドラフトだけ ／ include ＝ 両方（管理画面） */
+export type DraftMode = "exclude" | "only" | "include";
 
 /** Markdown ファイルの先頭 # 見出しを取得 */
 async function extractTitle(filePath: string): Promise<string | null> {
@@ -476,8 +509,9 @@ function extractDescription(md: string): string {
 /** output/ 内の .md ファイル一覧を取得（トップレベル & サブディレクトリ両対応）
  *
  * @param includeDrafts true の場合、本体未生成（plan のみ）のディレクトリも下書きとして含める
+ * @param draftMode DRAFT の目印がある記事の扱い（既定 exclude ＝ 本番の記事一覧と同じ）
  */
-export async function listArticles(includeDrafts = false): Promise<ArticleEntry[]> {
+export async function listArticles(includeDrafts = false, draftMode: DraftMode = "exclude"): Promise<ArticleEntry[]> {
   let dirEntries;
   try {
     dirEntries = await readdir(OUTPUT_DIR, { withFileTypes: true });
@@ -486,13 +520,15 @@ export async function listArticles(includeDrafts = false): Promise<ArticleEntry[
   }
 
   const mdFiles: string[] = [];
+  // DRAFT の目印がある記事（ファイル名）
+  const draftMarkedFiles = new Set<string>();
   // 下書き候補: 本体が無いが _plan.md だけあるサブディレクトリ
   const draftCandidates: { filename: string; planPath: string }[] = [];
 
   for (const entry of dirEntries) {
     if (entry.isFile() && entry.name.endsWith(".md") && !entry.name.endsWith("_plan.md") && !entry.name.endsWith("_note.md")) {
-      // トップレベルの .md ファイル（旧形式）
-      mdFiles.push(entry.name);
+      // トップレベルの .md ファイル（旧形式）。ドラフトの目印は付けられない
+      if (draftMode !== "only") mdFiles.push(entry.name);
     } else if (entry.isDirectory()) {
       // サブディレクトリ内の .md ファイル（新形式）
       let subFiles: string[];
@@ -506,16 +542,20 @@ export async function listArticles(includeDrafts = false): Promise<ArticleEntry[
       const bodyName = `${entry.name}.md`;
       let hasBody = false;
       let planFile: string | null = null;
+      const hasMarker = subFiles.includes(DRAFT_MARKER);
       for (const sf of subFiles) {
         if (!sf.endsWith(".md")) continue;
         if (sf === bodyName) {
-          mdFiles.push(sf);
           hasBody = true;
+          if (hasMarker) draftMarkedFiles.add(sf);
+          if (hasMarker ? draftMode !== "exclude" : draftMode !== "only") {
+            mdFiles.push(sf);
+          }
         } else if (sf.endsWith("_plan.md")) {
           planFile = sf;
         }
       }
-      if (!hasBody && planFile && includeDrafts) {
+      if (!hasBody && planFile && includeDrafts && draftMode !== "only") {
         draftCandidates.push({
           filename: `${entry.name}.md`,
           planPath: path.join(OUTPUT_DIR, entry.name, planFile),
@@ -533,7 +573,11 @@ export async function listArticles(includeDrafts = false): Promise<ArticleEntry[
     const resolvedPath = await resolveArticlePath(filename);
     const title =
       (resolvedPath ? await extractTitle(resolvedPath) : null) ?? filename;
-    entries.push({ filename, date, title });
+    entries.push(
+      draftMarkedFiles.has(filename)
+        ? { filename, date, title, draftMarked: true }
+        : { filename, date, title },
+    );
   }
 
   for (const { filename, planPath } of draftCandidates) {
@@ -765,6 +809,50 @@ export async function renderIndex(
   });
 }
 
+/** ドラフト一覧の URL（記事一覧の URL から決める）
+ *
+ * - "/"（公開サイト用サーバ）→ "/drafts"
+ * - "../" など "/" で終わる相対パス（静的サイト）→ "<相対>drafts.html"
+ * - それ以外（管理画面の "/articles" など）→ その一覧のまま（管理画面の一覧にはドラフトも出る）
+ */
+function draftsHrefFor(indexHref: string): string {
+  if (indexHref === "/") return "/drafts";
+  if (indexHref.endsWith("/")) return `${indexHref}drafts.html`;
+  return indexHref;
+}
+
+/** ドラフトの記事ページの頭に出す帯 */
+function draftBannerHtml(draftsHref: string): string {
+  return `<div class="draft-banner">ドラフト ― 本番の記事一覧には載っていない書きかけの記事です（<a href="${draftsHref}">ドラフト一覧</a>）</div>\n`;
+}
+
+/** ドラフト一覧の HTML を生成（本番の記事一覧からはリンクしない）
+ *
+ * @param basePath 記事ページへのパス（サーバ "/articles"、静的サイト "./articles"）
+ */
+export async function renderDraftIndex(basePath = "/articles"): Promise<string> {
+  const articles = await listArticles(false, "only");
+  const indexHref = basePath === "/articles" ? "/" : "./";
+
+  const intro = `<p class="draft-intro">本番の記事一覧には載せていない、書きかけ・比較用の記事です。検索エンジンには載せていません。</p>`;
+  const items =
+    articles.length === 0
+      ? "<p>ドラフトはありません。</p>"
+      : `<ul class="article-list">\n${articles
+          .map((a) => {
+            const href = `${basePath}/${encodeURIComponent(a.filename.replace(/\.md$/, ".html"))}`;
+            return `<li><span class="date">${a.date}</span><a href="${href}">${a.title}</a></li>`;
+          })
+          .join("\n")}\n</ul>`;
+
+  return wrapHtml({
+    title: "deep-pulse — ドラフト一覧",
+    body: `<h1>ドラフト一覧</h1>\n${intro}\n${items}`,
+    indexHref,
+    noindex: true,
+  });
+}
+
 /** h1 タイトル（とサブタイトル blockquote）の直後にブロックを挿入する */
 function insertAfterH1(html: string, insertion: string): string {
   const h1End = html.indexOf("</h1>");
@@ -802,6 +890,8 @@ export async function renderArticle(
 
   const root = articlesRoot ?? (indexHref === "/" ? "/articles/" : "./");
   const base = filename.replace(/\.md$/, "");
+  const draft = await isDraftArticle(base);
+  const draftsHref = draftsHrefFor(indexHref);
   const articleTitle = (await extractTitle(filePath)) ?? filename;
   const description = extractDescription(md);
   const htmlName = filename.replace(/\.md$/, ".html");
@@ -834,6 +924,7 @@ export async function renderArticle(
   if (blocks.length > 0) {
     html = insertAfterH1(html, "\n" + blocks.join("\n") + "\n");
   }
+  if (draft) html = draftBannerHtml(draftsHref) + html;
 
   return wrapHtml({
     title: `${articleTitle} — deep-pulse`,
@@ -843,6 +934,7 @@ export async function renderArticle(
     description,
     ogUrl,
     tocHtml: sidebarToc,
+    ...(draft ? { listHref: draftsHref, listLabel: "ドラフト一覧", noindex: true } : {}),
   });
 }
 
@@ -931,6 +1023,10 @@ export async function renderChapter(
       : null;
   const footerHtml = buildChapterFooter(prev, next);
 
+  const draft = await isDraftArticle(base);
+  const draftsHref = draftsHrefFor(listHref);
+  if (draft) html = draftBannerHtml(draftsHref) + html;
+
   const breadcrumb = `<a href="${articleHref}">${escapeHtml(articleTitle)}</a><span class="sep">/</span>${escapeHtml(current.title)}`;
   const ogUrl = `${SITE_URL}/articles/${encodeURIComponent(base)}/${encodeURIComponent(current.slug)}.html`;
   const description = extractDescription(mdBody);
@@ -944,5 +1040,6 @@ export async function renderChapter(
     ogUrl,
     tocHtml: sidebarToc,
     footerHtml,
+    ...(draft ? { listHref: draftsHref, listLabel: "ドラフト一覧", noindex: true } : {}),
   });
 }
